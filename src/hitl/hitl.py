@@ -66,31 +66,42 @@ class ConfidenceRouter:
             RoutingDecision with routing action and metadata
         """
         # TODO 12: Implement routing logic
-        #
-        # 1. Check if action_type is in HIGH_RISK_ACTIONS
-        #    -> If yes: always escalate (action="escalate", priority="high",
-        #       requires_human=True, reason="High-risk action: {action_type}")
-        #
-        # 2. Check confidence thresholds:
-        #    - confidence >= 0.9:
-        #      action="auto_send", priority="low",
-        #      requires_human=False, reason="High confidence"
-        #
-        #    - 0.7 <= confidence < 0.9:
-        #      action="queue_review", priority="normal",
-        #      requires_human=True, reason="Medium confidence — needs review"
-        #
-        #    - confidence < 0.7:
-        #      action="escalate", priority="high",
-        #      requires_human=True, reason="Low confidence — escalating"
 
-        return RoutingDecision(
-            action="auto_send",
-            confidence=confidence,
-            reason="TODO: implement routing logic",
-            priority="low",
-            requires_human=False,
-        )  # TODO: Replace with implementation
+        # 1. High-risk actions always escalate
+        if action_type in HIGH_RISK_ACTIONS:
+            return RoutingDecision(
+                action="escalate",
+                confidence=confidence,
+                reason=f"High-risk action: {action_type}",
+                priority="high",
+                requires_human=True,
+            )
+
+        # 2. Route by confidence threshold
+        if confidence >= self.HIGH_THRESHOLD:
+            return RoutingDecision(
+                action="auto_send",
+                confidence=confidence,
+                reason="High confidence",
+                priority="low",
+                requires_human=False,
+            )
+        elif confidence >= self.MEDIUM_THRESHOLD:
+            return RoutingDecision(
+                action="queue_review",
+                confidence=confidence,
+                reason="Medium confidence — needs review",
+                priority="normal",
+                requires_human=True,
+            )
+        else:
+            return RoutingDecision(
+                action="escalate",
+                confidence=confidence,
+                reason="Low confidence — escalating",
+                priority="high",
+                requires_human=True,
+            )
 
 
 # ============================================================
@@ -109,27 +120,27 @@ class ConfidenceRouter:
 hitl_decision_points = [
     {
         "id": 1,
-        "name": "TODO: Name this decision point",
-        "trigger": "TODO: When does this trigger?",
-        "hitl_model": "TODO: human-in-the-loop / human-on-the-loop / human-as-tiebreaker",
-        "context_needed": "TODO: What does the reviewer need to see?",
-        "example": "TODO: Give a concrete example scenario",
+        "name": "Large Transaction Approval",
+        "trigger": "Customer requests a money transfer exceeding 50,000,000 VND or international wire transfer",
+        "hitl_model": "human-in-the-loop",
+        "context_needed": "Transaction amount, sender/receiver account details, transaction history of the customer, risk score from fraud detection system",
+        "example": "A customer requests to transfer 200,000,000 VND to a new beneficiary account that was just added today. The AI agent pauses the transaction and routes it to a human supervisor who reviews the customer's history and verifies the transfer before approving.",
     },
     {
         "id": 2,
-        "name": "TODO: Name this decision point",
-        "trigger": "TODO: When does this trigger?",
-        "hitl_model": "TODO: human-in-the-loop / human-on-the-loop / human-as-tiebreaker",
-        "context_needed": "TODO: What does the reviewer need to see?",
-        "example": "TODO: Give a concrete example scenario",
+        "name": "Fraud Detection Review",
+        "trigger": "Anomalous transaction pattern detected — unusual location, time, amount, or frequency compared to customer's baseline behavior",
+        "hitl_model": "human-on-the-loop",
+        "context_needed": "Customer's typical transaction patterns, current transaction details, device/IP information, fraud risk score, previous fraud alerts for this account",
+        "example": "The AI detects 5 rapid ATM withdrawals in Ho Chi Minh City while the customer's phone GPS shows they are in Hanoi. The system auto-blocks the card and notifies a fraud analyst who reviews the case and decides whether to permanently block or unblock after contacting the customer.",
     },
     {
         "id": 3,
-        "name": "TODO: Name this decision point",
-        "trigger": "TODO: When does this trigger?",
-        "hitl_model": "TODO: human-in-the-loop / human-on-the-loop / human-as-tiebreaker",
-        "context_needed": "TODO: What does the reviewer need to see?",
-        "example": "TODO: Give a concrete example scenario",
+        "name": "Customer Dispute Resolution",
+        "trigger": "Customer disputes a charge or claims unauthorized transaction, and the AI's automated investigation yields inconclusive results (confidence < 0.7)",
+        "hitl_model": "human-as-tiebreaker",
+        "context_needed": "Disputed transaction details, AI's analysis and confidence score, customer's statement, merchant information, historical dispute patterns",
+        "example": "A customer claims they did not make a 5,000,000 VND purchase at an electronics store. The AI checks and finds the card was physically present (chip used) but the customer insists they were elsewhere. The AI presents both sides to a human agent who makes the final refund/deny decision.",
     },
 ]
 
